@@ -657,6 +657,78 @@
     padding-top: 1rem;
   }
 
+  /* SHARE AN IDEA */
+  .ideas { background: var(--cream); scroll-margin-top: 70px; }
+
+  .idea-form {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.6rem;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.05);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .idea-form .full { grid-column: 1 / -1; }
+
+  .idea-form label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+  }
+
+  .idea-form .opt { color: var(--muted); font-weight: 400; }
+
+  .idea-form input,
+  .idea-form select,
+  .idea-form textarea {
+    width: 100%;
+    padding: 0.75rem 0.9rem;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 1rem;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    background: white;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .idea-form textarea { min-height: 140px; resize: vertical; line-height: 1.5; }
+
+  .idea-form input:focus,
+  .idea-form select:focus,
+  .idea-form textarea:focus { border-color: var(--green); }
+
+  .idea-form button {
+    background: var(--green);
+    color: white;
+    border: none;
+    padding: 0.85rem 1.6rem;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 1rem;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+  }
+
+  .idea-form button:hover { background: var(--green-dark); transform: translateY(-1px); }
+  .idea-form button:disabled { opacity: 0.7; cursor: wait; transform: none; }
+
+  .idea-status { margin-top: 1rem; font-weight: 500; }
+  .idea-status.success {
+    background: var(--green-light);
+    color: var(--green-dark);
+    border: 1px solid var(--green-mid);
+    border-radius: 8px;
+    padding: 1rem 1.2rem;
+  }
+  .idea-status.error { color: #b42318; }
+
   /* EMAIL SIGNUP */
   .signup {
     background: var(--green);
@@ -793,6 +865,7 @@
     .supply-grid { grid-template-columns: 1fr; }
     .signup { padding: 3rem 1.25rem; }
     .signup-form input { flex-basis: 100%; }
+    .idea-form { grid-template-columns: 1fr; padding: 1.2rem; }
   }
 </style>
 </head>
@@ -980,6 +1053,50 @@
   </div>
 </section>
 
+<!-- SHARE AN IDEA -->
+<section class="ideas" id="share">
+  <div class="section-inner">
+    <div class="section-label">Share an Idea</div>
+    <h2 class="section-title">Got a lab that works every time?</h2>
+    <p class="section-desc">Send it my way. A lab, a cheap swap for a pricey supply, or a topic you wish had a budget-friendly lab. I read every one.</p>
+
+    <!-- Ideas go to Formspree form mgayqdvy ("submit your ideas").
+         To switch forms later, change only the letters after /f/ below. -->
+    <form class="idea-form" id="ideaForm" action="https://formspree.io/f/mgayqdvy" method="POST">
+      <div>
+        <label for="ideaName">Name <span class="opt">(optional)</span></label>
+        <input type="text" id="ideaName" name="name" autocomplete="name">
+      </div>
+      <div>
+        <label for="ideaEmail">Email</label>
+        <input type="email" id="ideaEmail" name="email" autocomplete="email" required>
+      </div>
+      <div class="full">
+        <label for="ideaGrade">What do you teach? <span class="opt">(optional)</span></label>
+        <select id="ideaGrade" name="teaches">
+          <option value="">Choose one</option>
+          <option>Elementary science</option>
+          <option>Middle school science</option>
+          <option>High school biology</option>
+          <option>High school chemistry</option>
+          <option>High school physics or physical science</option>
+          <option>Other high school science</option>
+          <option>Homeschool</option>
+          <option>Something else</option>
+        </select>
+      </div>
+      <div class="full">
+        <label for="ideaMessage">Your idea</label>
+        <textarea id="ideaMessage" name="message" required placeholder="Tell me about the lab, what it teaches, and what you use for supplies."></textarea>
+      </div>
+      <input type="hidden" name="_subject" value="New In A Pinch lab idea!">
+      <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" style="display:none">
+      <div class="full"><button type="submit" id="ideaButton">Send My Idea</button></div>
+    </form>
+    <div class="idea-status" id="ideaStatus" role="status" aria-live="polite"></div>
+  </div>
+</section>
+
 <!-- EMAIL SIGNUP -->
 <section class="signup" id="signup">
   <h2>Want to help build this?</h2>
@@ -1053,6 +1170,45 @@
       }).finally(function () {
         button.disabled = false;
         button.textContent = 'Join the Movement';
+      });
+    });
+  })();
+</script>
+
+<script>
+  (function () {
+    var form = document.getElementById('ideaForm');
+    var button = document.getElementById('ideaButton');
+    var status = document.getElementById('ideaStatus');
+
+    function show(message, kind) {
+      status.textContent = message;
+      status.className = 'idea-status ' + (kind || '');
+    }
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      button.disabled = true;
+      button.textContent = 'Sending...';
+      show('');
+
+      fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: { 'Accept': 'application/json' }
+      }).then(function (response) {
+        if (response.ok) {
+          form.reset();
+          form.style.display = 'none';
+          show('Thank you! Your idea is on its way to me. This is how In A Pinch grows.', 'success');
+        } else {
+          form.submit();
+        }
+      }).catch(function () {
+        show('Something went wrong. Please try again in a minute.', 'error');
+      }).finally(function () {
+        button.disabled = false;
+        button.textContent = 'Send My Idea';
       });
     });
   })();
