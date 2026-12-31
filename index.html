@@ -663,6 +663,7 @@
     color: white;
     text-align: center;
     padding: 4rem 2rem;
+    scroll-margin-top: 70px;
   }
 
   .signup h2 {
@@ -672,10 +673,10 @@
   }
 
   .signup p {
-    opacity: 0.85;
+    opacity: 0.9;
     font-size: 1rem;
     margin-bottom: 1.8rem;
-    max-width: 440px;
+    max-width: 480px;
     margin-left: auto;
     margin-right: auto;
   }
@@ -685,35 +686,76 @@
     gap: 0.6rem;
     justify-content: center;
     flex-wrap: wrap;
-    max-width: 420px;
+    max-width: 520px;
     margin: 0 auto;
   }
 
   .signup-form input {
-    flex: 1;
-    min-width: 220px;
+    flex: 1 1 200px;
+    min-width: 0;
     padding: 0.75rem 1rem;
     border-radius: 8px;
-    border: none;
-    font-size: 0.95rem;
+    border: 2px solid transparent;
+    font-size: 1rem;
     font-family: 'DM Sans', sans-serif;
+    color: var(--text);
     outline: none;
+    transition: border-color 0.2s;
   }
 
+  .signup-form input:focus { border-color: var(--green-mid); }
+
   .signup-form button {
+    flex: 1 1 100%;
     background: var(--green-dark);
     color: white;
     border: none;
-    padding: 0.75rem 1.4rem;
+    padding: 0.8rem 1.4rem;
     border-radius: 8px;
     font-weight: 600;
-    font-size: 0.95rem;
+    font-size: 1rem;
     font-family: 'DM Sans', sans-serif;
     cursor: pointer;
-    transition: background 0.2s;
+    transition: background 0.2s, transform 0.15s;
   }
 
-  .signup-form button:hover { background: #1f6b4d; }
+  .signup-form button:hover { background: #1f6b4d; transform: translateY(-1px); }
+  .signup-form button:disabled { opacity: 0.7; cursor: wait; transform: none; }
+
+  .visually-hidden {
+    position: absolute !important;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0);
+    white-space: nowrap; border: 0;
+  }
+
+  .signup-status {
+    max-width: 440px;
+    margin: 1.2rem auto 0;
+    font-size: 0.95rem;
+    font-weight: 500;
+    min-height: 1.4em;
+  }
+
+  .signup-status.success {
+    background: white;
+    color: var(--green-dark);
+    border-radius: 8px;
+    padding: 0.9rem 1rem;
+  }
+
+  .signup-status.error {
+    background: rgba(0,0,0,0.15);
+    border-radius: 8px;
+    padding: 0.9rem 1rem;
+  }
+
+  .signup .signup-note {
+    font-size: 0.8rem;
+    opacity: 0.75;
+    margin: 1rem auto 0;
+  }
 
   /* FOOTER */
   footer {
@@ -749,6 +791,8 @@
     .nav-links { gap: 1rem; }
     .price-row { grid-template-columns: 1fr; }
     .supply-grid { grid-template-columns: 1fr; }
+    .signup { padding: 3rem 1.25rem; }
+    .signup-form input { flex-basis: 100%; }
   }
 </style>
 </head>
@@ -938,11 +982,24 @@
 <!-- EMAIL SIGNUP -->
 <section class="signup" id="signup">
   <h2>Want to help build this?</h2>
-  <p>Got a lab that works every time? Share it here. No TPT links, no fees, no gatekeeping. Just good science that actually runs.</p>
-  <div class="signup-form">
-    <input type="email" placeholder="your@email.com">
-    <button type="button" disabled style="opacity:0.7; cursor: not-allowed;">Coming Soon</button>
-  </div>
+  <p>Got a lab that works every time? Want new labs the day they drop? Leave your email and I'll keep you posted. No TPT links, no fees, no gatekeeping. Just good science that actually runs.</p>
+
+  <!-- ===================================================================
+       Signups go to Formspree form xdezjbnn (In A Pinch).
+       To switch forms later, change only the letters after /f/ below.
+       =================================================================== -->
+  <form class="signup-form" id="signupForm" action="https://formspree.io/f/xdezjbnn" method="POST">
+    <label class="visually-hidden" for="signupName">Your first name (optional)</label>
+    <input type="text" id="signupName" name="name" placeholder="First name (optional)" autocomplete="given-name">
+    <label class="visually-hidden" for="signupEmail">Your email</label>
+    <input type="email" id="signupEmail" name="email" placeholder="your@email.com" autocomplete="email" required>
+    <input type="hidden" name="_subject" value="New In A Pinch signup!">
+    <!-- hidden spam trap: real people never see or fill this -->
+    <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" style="display:none">
+    <button type="submit" id="signupButton">Join the Movement</button>
+  </form>
+  <div class="signup-status" id="signupStatus" role="status" aria-live="polite"></div>
+  <p class="signup-note">For teachers, homeschool families, and anyone who loves a good lab. No spam, just science.</p>
 </section>
 
 <!-- FOOTER -->
@@ -952,6 +1009,53 @@
   <p>inapinchscience.com</p>
   <p class="footer-tagline">Because every great lab is one Ziploc bag away.</p>
 </footer>
+
+<script>
+  (function () {
+    var form = document.getElementById('signupForm');
+    var button = document.getElementById('signupButton');
+    var status = document.getElementById('signupStatus');
+
+    function show(message, kind) {
+      status.textContent = message;
+      status.className = 'signup-status ' + (kind || '');
+    }
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+
+      // Until the Formspree ID is pasted in, don't send anything.
+      if (form.action.indexOf('YOUR_FORM_ID') !== -1) {
+        show('Signups open very soon. Check back shortly!', 'error');
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = 'Sending...';
+      show('');
+
+      fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: { 'Accept': 'application/json' }
+      }).then(function (response) {
+        if (response.ok) {
+          form.reset();
+          form.style.display = 'none';
+          show("You're in! Thanks for joining. New labs are headed your way.", 'success');
+        } else {
+          // Let Formspree handle it on its own page (for example, a spam check).
+          form.submit();
+        }
+      }).catch(function () {
+        show('Something went wrong. Please try again in a minute.', 'error');
+      }).finally(function () {
+        button.disabled = false;
+        button.textContent = 'Join the Movement';
+      });
+    });
+  })();
+</script>
 
 </body>
 </html>
